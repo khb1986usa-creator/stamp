@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>행사 스탬프 투어</title>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  
+  <style>
+    /* 기존 CSS 유지 + 그리드 레이아웃 수정 사항 적용됨 */
+    :root {
+      --primary-color: #4FC3F7;
+      --secondary-color: #FFB74D;
+      --accent-color: #FF7043;
+      --bg-color: #E1F5FE;
+      --text-color: #37474F;
+      --stamp-color: #E91E63;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Jua', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0; padding: 0;
+      display: flex; justify-content: center;
+      min-height: 100vh; overflow-x: hidden;
+    }
+    #app-container {
+      width: 100%; max-width: 420px;
+      background: white; box-shadow: 0 0 20px rgba(0,0,0,0.1);
+      position: relative; min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary-color), #29B6F6);
+      color: white; padding: 20px; text-align: center;
+      border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .logo-area h1 { margin: 0; font-size: 1.8rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
+    .logo-area i { font-size: 2rem; margin-bottom: 10px; }
+    .progress-container { padding: 20px; text-align: center; }
+    .progress-label { font-size: 1.2rem; margin-bottom: 8px; display: block; }
+    .progress-bg {
+      background: #ECEFF1; height: 20px; border-radius: 10px;
+      overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .progress-fill {
+      background: linear-gradient(90deg, var(--secondary-color), var(--accent-color));
+      height: 100%; width: 0%; border-radius: 10px; transition: width 1s ease-in-out;
+    }
+    .stamp-board {
+      flex: 1; padding: 20px;
+      background-image: radial-gradient(#CFD8DC 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 10px; width: 100%;
+    }
+    .stamp-slot {
+      background: white; border: 3px dashed #B0BEC5;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      position: relative; aspect-ratio: 1 / 1;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: all 0.3s;
+    }
+    .stamp-slot.active {
+      border: 3px solid var(--stamp-color); background: #FFF3E0;
+      animation: stamp-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .slot-number { color: #CFD8DC; font-size: 1.5rem; font-weight: bold; }
+    .stamp-mark {
+      position: absolute; width: 80%; height: 80%;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--stamp-color); transform: rotate(-15deg);
+    }
+    .stamp-slot.active .stamp-mark { display: flex; }
+    .stamp-slot.active .slot-number { display: none; }
+    @keyframes stamp-pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .floating-btn {
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      background: var(--accent-color); color: white;
+      padding: 15px 30px; border-radius: 50px;
+      font-size: 1.2rem; font-family: 'Jua', sans-serif;
+      border: none; box-shadow: 0 4px 15px rgba(255, 112, 67, 0.4);
+      cursor: pointer; z-index: 100; display: none;
+      animation: bounce 2s infinite;
+    }
+    .floating-btn.disabled {
+      background: #90A4AE; cursor: not-allowed; animation: none; box-shadow: none;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-10px); }
+    }
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center;
+      z-index: 1000; backdrop-filter: blur(5px);
+    }
+    .modal-card {
+      background: white; padding: 30px; border-radius: 20px;
+      width: 90%; max-width: 350px; text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative;
+    }
+    .input-group { margin-bottom: 15px; text-align: left; }
+    .input-group label { display: block; margin-bottom: 5px; color: var(--primary-color); }
+    .input-group input {
+      width: 100%; padding: 12px; border: 2px solid #ECEFF1;
+      border-radius: 10px; font-family: 'Jua', sans-serif; font-size: 1rem;
+    }
+    .input-group input:focus { outline: none; border-color: var(--primary-color); }
+    .btn-primary {
+      background: var(--primary-color); color: white; border: none;
+      padding: 12px; width: 100%; border-radius: 10px;
+      font-size: 1.2rem; cursor: pointer; font-family: 'Jua', sans-serif;
+    }
+    .error-msg {
+      color: #FF5252; font-size: 0.9rem; margin-top: 10px;
+      display: none; background: #FFEBEE; padding: 8px; border-radius: 8px;
+    }
+    .pin-display {
+      background: #ECEFF1; padding: 15px; font-size: 1.5rem;
+      margin-bottom: 20px; border-radius: 10px; letter-spacing: 5px;
+    }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .key {
+      background: white; border: 1px solid #CFD8DC;
+      padding: 15px; font-size: 1.2rem; border-radius: 10px; cursor: pointer;
+    }
+    .key:active { background: #ECEFF1; }
+    #completed-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255,255,255,0.8); display: none; flex-direction: column;
+      align-items: center; justify-content: center; z-index: 50;
+    }
+    .stamp-final {
+      width: 200px; height: 200px;
+      border: 5px solid var(--stamp-color); border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--stamp-color); font-size: 2rem;
+      transform: rotate(-20deg); background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 0 10px rgba(233, 30, 99, 0.1);
+    }
+    .gemini-msg {
+      margin-top: 20px; padding: 15px; background: #FFF3E0;
+      border-radius: 15px; color: #EF6C00; font-size: 1.1rem;
+      width: 90%; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+    .spinner {
+      border: 4px solid rgba(0,0,0,0.1); border-left-color: white;
+      border-radius: 50%; width: 24px; height: 24px;
+      animation: spin 1s linear infinite; margin: 0 auto; display: none;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+  <header>
+    <div class="logo-area">
+      <i class="fa-solid fa-plane-departure"></i>
+      <h1>행사 스탬프 투어</h1>
+    </div>
+  </header>
+
+  <div class="progress-container">
+    <span class="progress-label" id="progress-text">현재 0/6 달성 (시작이 반이에요!)</span>
+    <div class="progress-bg"><div class="progress-fill" id="progress-bar"></div></div>
+  </div>
+
+  <div class="stamp-board">
+    <div class="grid">
+      <div class="stamp-slot" id="slot-1"><span class="slot-number">1</span><div class="stamp-mark"><i class="fa-solid fa-stamp"></i><span>완료</span></div></div>
+      <div class="stamp-slot" id="slot-2"><span class="slot-number">2</span><div class="stamp-mark"><i class="fa-solid fa-stamp"></i><span>완료</span></div></div>
+      <div class="stamp-slot" id="slot-3"><span class="slot-number">3</span><div class="stamp-mark"><i class="fa-solid fa-stamp"></i><span>완료</span></div></div>
+      <div class="stamp-slot" id="slot-4"><span class="slot-number">4</span><div class="stamp-mark"><i class="fa-solid fa-stamp"></i><span>완료</span></div></div>
+      <div class="stamp-slot" id="slot-5"><span class="slot-number">5</span><div class="stamp-mark"><i class="fa-solid fa-stamp"></i><span>완료</span></div></div>
+      <div class="stamp-slot" id="slot-6"><span class="slot-number">6</span><div class="stamp-mark"><i class="fa-solid fa-stamp"></i><span>완료</span></div></div>
+    </div>
+    
+    <div id="completed-overlay">
+      <div class="stamp-final">
+        <i class="fa-solid fa-gift"></i><span>수령 완료</span>
+        <span style="font-size:1rem; margin-top:5px;">USED</span>
+      </div>
+      <div id="gemini-message-box" class="gemini-msg"></div>
+    </div>
+  </div>
+
+  <button id="reward-btn" class="floating-btn" onclick="openAdminModal()">
+    <i class="fa-solid fa-gift"></i> 경품 수령하기
+  </button>
+</div>
+
+<!-- 모달들 -->
+<div id="register-modal" class="modal-overlay" style="display:flex;">
+  <div class="modal-card">
+    <h2>✈️ 탑승 수속</h2>
+    <p>스탬프 투어 시작을 위해<br>정보를 입력해주세요.</p>
+    <div class="input-group"><label>이름</label><input type="text" id="reg-name" placeholder="홍길동"></div>
+    <div class="input-group"><label>연락처</label><input type="tel" id="reg-phone" placeholder="01012345678" maxlength="11"></div>
+    <button class="btn-primary" id="start-tour-btn" onclick="submitRegistration()">
+      <div class="spinner" id="reg-spinner"></div>
+      <span id="reg-btn-text">투어 시작하기</span>
+    </button>
+    <div id="reg-error-msg" class="error-msg"></div>
+  </div>
+</div>
+
+<div id="stamp-alert-modal" class="modal-overlay">
+  <div class="modal-card">
+    <i class="fa-solid fa-medal" style="font-size: 3rem; color: var(--secondary-color); margin-bottom: 15px;"></i>
+    <h2 id="alert-title">스탬프 획득!</h2>
+    <p id="alert-msg">1번 부스 도장을 찍었습니다.</p>
+    <button class="btn-primary" onclick="closeModal('stamp-alert-modal')">확인</button>
+  </div>
+</div>
+
+<div id="admin-modal" class="modal-overlay">
+  <div class="modal-card">
+    <h3>스태프 확인</h3>
+    <p>담당자에게 화면을 보여주세요.</p>
+    <div class="pin-display" id="pin-display">----</div>
+    <div class="keypad">
+      <div class="key" onclick="addPin('1')">1</div><div class="key" onclick="addPin('2')">2</div><div class="key" onclick="addPin('3')">3</div>
+      <div class="key" onclick="addPin('4')">4</div><div class="key" onclick="addPin('5')">5</div><div class="key" onclick="addPin('6')">6</div>
+      <div class="key" onclick="addPin('7')">7</div><div class="key" onclick="addPin('8')">8</div><div class="key" onclick="addPin('9')">9</div>
+      <div class="key" onclick="clearPin()">C</div><div class="key" onclick="addPin('0')">0</div><div class="key" style="color:var(--primary-color); font-weight:bold;" onclick="verifyPin()">OK</div>
+    </div>
+    <button style="margin-top:15px; background:none; border:none; color:#999;" onclick="closeModal('admin-modal')">닫기</button>
+  </div>
+</div>
+
+<script>
+  // =========================================================
+  // [필수] 여기에 배포한 구글 웹앱 URL을 붙여넣으세요!
+  const GAS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-WUDfZymipv4i6K1eeCxEf3Jr2jtSb1kuE_dnXZ1BkEECkoS29oukbU6GLgmkSnWWyA/exec"; 
+  // 예시: "https://script.google.com/macros/s/AKfycbx.../exec"
+  // =========================================================
+
+  // 1. GitHub/일반 웹 호스팅 환경에 맞게 URL 파라미터 가져오기
+  const urlParams = new URLSearchParams(window.location.search);
+  let scannedBoothId = urlParams.get('booth'); // ?booth=1
+
+  const ADMIN_PIN = "2132";
+  let currentPin = "";
+  const LS_USER = 'stamp_user_info';
+  const LS_STAMPS = 'stamp_list';
+  const LS_COMPLETED = 'stamp_is_completed';
+  const LS_GEMINI_MSG = 'stamp_gemini_msg';
+
+  window.onload = function() {
+    console.log("앱 로딩 완료 (GitHub/Static Mode)");
+    checkRegistration();
+    loadStamps();
+    checkCompletion();
+  };
+
+  function checkRegistration() {
+    const userInfo = localStorage.getItem(LS_USER);
+    const modal = document.getElementById('register-modal');
+    if (userInfo) { modal.style.display = 'none'; } else { modal.style.display = 'flex'; }
+  }
+
+  function submitRegistration() {
+    const errorDiv = document.getElementById('reg-error-msg');
+    errorDiv.style.display = 'none'; errorDiv.innerText = "";
+
+    const name = document.getElementById('reg-name').value.trim();
+    const phone = document.getElementById('reg-phone').value.trim();
+    
+    if (!name || !phone) { showError('이름과 연락처를 모두 입력해주세요.'); return; }
+    if (GAS_SCRIPT_URL.includes("여기에_복사한")) { showError('개발자님! GAS_SCRIPT_URL을 설정해주세요.'); return; }
+
+    const btn = document.getElementById('start-tour-btn');
+    btn.disabled = true;
+    document.getElementById('reg-spinner').style.display = 'inline-block';
+    document.getElementById('reg-btn-text').style.display = 'none';
+
+    // 구글 서버로 데이터 전송 (fetch 사용)
+    fetch(GAS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'register', data: { name: name, phone: phone } })
+    })
+    .then(res => res.json())
+    .then(response => {
+      if (response.success) {
+        localStorage.setItem(LS_USER, JSON.stringify({ name: name, phone: phone }));
+        if (response.isNew) {
+           document.getElementById('register-modal').style.display = 'none';
+           loadStamps();
+        } else {
+           alert(response.message); 
+           document.getElementById('register-modal').style.display = 'none';
+           loadStamps();
+        }
+      } else { showError(response.message); }
+      resetBtn();
+    })
+    .catch(err => {
+      console.error(err);
+      showError("서버 통신 오류: " + err.message);
+      resetBtn();
+    });
+  }
+
+  function showError(msg) {
+    const errorDiv = document.getElementById('reg-error-msg');
+    errorDiv.innerText = msg; errorDiv.style.display = 'block';
+  }
+  function resetBtn() {
+    const btn = document.getElementById('start-tour-btn');
+    btn.disabled = false;
+    document.getElementById('reg-spinner').style.display = 'none';
+    document.getElementById('reg-btn-text').style.display = 'inline-block';
+  }
+
+  function loadStamps() {
+    let myStamps = JSON.parse(localStorage.getItem(LS_STAMPS)) || [];
+    if (scannedBoothId) {
+      const boothNum = parseInt(scannedBoothId);
+      if (!isNaN(boothNum) && boothNum >= 1 && boothNum <= 6) {
+        if (!myStamps.includes(boothNum)) {
+          myStamps.push(boothNum);
+          localStorage.setItem(LS_STAMPS, JSON.stringify(myStamps));
+          document.getElementById('alert-title').innerText = "스탬프 획득! 🎉";
+          document.getElementById('alert-msg').innerText = boothNum + "번 부스 미션 완료!";
+          document.getElementById('stamp-alert-modal').style.display = 'flex';
+        } else {
+          document.getElementById('alert-title').innerText = "이미 획득함 🤔";
+          document.getElementById('alert-msg').innerText = "이미 방문한 부스입니다.";
+          document.getElementById('stamp-alert-modal').style.display = 'flex';
+        }
+        // URL 파라미터 제거 (history API)
+        const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname;
+        window.history.replaceState({path:newUrl}, '', newUrl);
+        scannedBoothId = null;
+      }
+    }
+    renderGrid(myStamps);
+  }
+
+  function renderGrid(stamps) {
+    document.querySelectorAll('.stamp-slot').forEach(el => el.classList.remove('active'));
+    stamps.forEach(num => {
+      const slot = document.getElementById('slot-' + num);
+      if (slot) slot.classList.add('active');
+    });
+    const count = stamps.length;
+    const percent = (count / 6) * 100;
+    document.getElementById('progress-bar').style.width = percent + '%';
+    document.getElementById('progress-text').innerText = `현재 ${count}/6 달성 (${Math.round(percent)}%)`;
+    const btn = document.getElementById('reward-btn');
+    const isCompleted = localStorage.getItem(LS_COMPLETED);
+    if (count === 6 && !isCompleted) { btn.style.display = 'block'; }
+  }
+
+  function checkCompletion() {
+    const isCompleted = localStorage.getItem(LS_COMPLETED);
+    const savedMsg = localStorage.getItem(LS_GEMINI_MSG);
+    if (isCompleted) {
+      document.getElementById('completed-overlay').style.display = 'flex';
+      const btn = document.getElementById('reward-btn');
+      btn.style.display = 'block'; btn.classList.add('disabled');
+      btn.innerText = "수령 완료"; btn.onclick = null;
+      if (savedMsg) { document.getElementById('gemini-message-box').innerText = savedMsg; }
+    }
+  }
+
+  function openAdminModal() {
+    document.getElementById('admin-modal').style.display = 'flex';
+    currentPin = ""; updatePinDisplay();
+  }
+  function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+  function addPin(num) { if (currentPin.length < 4) { currentPin += num; updatePinDisplay(); } }
+  function clearPin() { currentPin = ""; updatePinDisplay(); }
+  function updatePinDisplay() {
+    let mask = ""; for(let i=0; i<currentPin.length; i++) mask += "*";
+    document.getElementById('pin-display').innerText = mask || "----";
+  }
+  function verifyPin() {
+    if (currentPin === ADMIN_PIN) {
+      closeModal('admin-modal'); completeTour();
+    } else {
+      alert("코드가 올바르지 않습니다."); clearPin();
+    }
+  }
+
+  function completeTour() {
+    localStorage.setItem(LS_COMPLETED, 'true');
+    checkCompletion();
+    const userInfo = JSON.parse(localStorage.getItem(LS_USER)) || { name: '참가자' };
+    document.getElementById('gemini-message-box').innerText = "AI가 축하 메시지를 작성 중입니다... ✨";
+    
+    if (GAS_SCRIPT_URL.includes("여기에_복사한")) {
+      document.getElementById('gemini-message-box').innerText = "API URL이 설정되지 않아 AI 메시지를 불러올 수 없습니다.";
+      return;
+    }
+
+    fetch(GAS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'gemini', data: { name: userInfo.name } })
+    })
+    .then(res => res.json())
+    .then(response => {
+      if (response.success) {
+        localStorage.setItem(LS_GEMINI_MSG, response.message);
+        document.getElementById('gemini-message-box').innerText = response.message;
+      } else {
+        document.getElementById('gemini-message-box').innerText = "AI 연결 실패: " + response.message;
+      }
+    })
+    .catch(err => {
+      document.getElementById('gemini-message-box').innerText = "오류 발생: " + err.message;
+    });
+  }
+</script>
+</body>
+</html>
